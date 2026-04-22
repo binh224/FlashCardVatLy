@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flashcard Vật Lý</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        :root {
+            --bg:#020810;--card-bg:rgba(8,16,32,0.7);
+            --card-border:rgba(255,255,255,0.06);--fg:#f1f5f9;--fg2:#94a3b8;
+            --muted:#64748b;--accent:#f59e0b;--accent-glow:rgba(245,158,11,0.35);
+            --success:#10b981;--danger:#ef4444;
+            --formula-bg:rgba(4,10,22,0.9);--glass-blur:18px;
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        html,body{-ms-overflow-style:none;scrollbar-width:none;width:100%;height:100%}
+        *::-webkit-scrollbar{display:none}
+        body{font-family:'Be Vietnam Pro','Outfit',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);overflow:hidden;user-select:none}
+        #bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+        .page-enter{animation:pageEnter .5s cubic-bezier(.4,0,.2,1) forwards}
+        @keyframes pageEnter{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .intro-page{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:1.5rem;text-align:center;overflow:hidden}
+        .atom-wrap{position:relative;width:clamp(100px,22vw,150px);height:clamp(100px,22vw,150px);margin-bottom:clamp(1rem,3vh,2rem);flex-shrink:0}
+        .nucleus{position:absolute;width:20px;height:20px;background:var(--accent);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 0 16px var(--accent-glow),0 0 40px rgba(245,158,11,0.12);animation:nucPulse 2s ease-in-out infinite}
+        @keyframes nucPulse{0%,100%{box-shadow:0 0 16px var(--accent-glow),0 0 40px rgba(245,158,11,0.12);transform:translate(-50%,-50%) scale(1)}50%{box-shadow:0 0 24px var(--accent-glow),0 0 56px rgba(245,158,11,0.22);transform:translate(-50%,-50%) scale(1.12)}}
+        .orbit{position:absolute;width:100%;height:100%;top:0;left:0;border:1.5px solid rgba(245,158,11,0.1);border-radius:50%}
+        .orbit:nth-child(2){transform:rotate(60deg);animation:orbitSpin 3s linear infinite}
+        .orbit:nth-child(3){transform:rotate(-60deg);animation:orbitSpin 4s linear infinite reverse}
+        .orbit:nth-child(4){animation:orbitSpin 5s linear infinite}
+        .electron{position:absolute;width:6px;height:6px;background:var(--accent);border-radius:50%;top:-3px;left:50%;transform:translateX(-50%);box-shadow:0 0 6px var(--accent),0 0 12px rgba(245,158,11,0.3)}
+        @keyframes orbitSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+        .intro-title{font-family:'Outfit','Be Vietnam Pro',system-ui,sans-serif;font-size:clamp(2rem,6vw,3rem);font-weight:800;margin-bottom:.4rem;letter-spacing:-1.5px;line-height:1.15;flex-shrink:0}
+        .intro-title .t1{color:var(--fg)}
+        .intro-title .t2{background:linear-gradient(90deg,#f59e0b,#fbbf24,#f97316,#f59e0b);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 4s linear infinite}
+        @keyframes shimmer{to{background-position:300% center}}
+        .intro-sub{font-size:clamp(.85rem,2.2vw,1rem);color:var(--fg2);max-width:480px;line-height:1.65;margin-bottom:clamp(1rem,2.5vh,1.8rem);opacity:0;animation:fadeUp .7s .25s ease-out forwards;flex-shrink:1}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+        .card-count{font-size:.8rem;color:var(--muted);margin-bottom:.6rem;opacity:0;animation:fadeUp .7s .4s ease-out forwards;flex-shrink:0}
+        .btn-group{display:flex;flex-direction:column;gap:.6rem;width:100%;max-width:320px;opacity:0;animation:fadeUp .7s .5s ease-out forwards;flex-shrink:0}
+        .btn{display:flex;align-items:center;justify-content:center;gap:.55rem;border:none;padding:.85rem 1.6rem;font-size:.9rem;font-weight:600;border-radius:12px;cursor:pointer;transition:all .25s;font-family:'Be Vietnam Pro','Outfit',system-ui,sans-serif;letter-spacing:.2px;position:relative;overflow:hidden;z-index:1}
+        .btn::before{content:'';position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0);transition:background .25s;z-index:-1}
+        .btn:hover::before{background:rgba(255,255,255,0.05)}
+        .btn:active{transform:scale(.97)!important}
+        .btn-primary{background:var(--accent);color:#000;box-shadow:0 4px 18px rgba(245,158,11,0.2)}
+        .btn-primary:hover{box-shadow:0 6px 24px rgba(245,158,11,0.35);transform:translateY(-1px)}
+        .btn-secondary{background:rgba(255,255,255,0.05);color:var(--fg);border:1px solid var(--card-border);backdrop-filter:blur(10px)}
+        .btn-secondary:hover{border-color:var(--accent);background:rgba(255,255,255,0.07)}
+        .btn-orange{background:#f97316;color:#000;box-shadow:0 4px 18px rgba(249,115,22,0.2)}
+        .btn-orange:hover{box-shadow:0 6px 24px rgba(249,115,22,0.35);transform:translateY(-1px)}
+        .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,0.25);transform:scale(0);animation:rippleAnim .5s ease-out;pointer-events:none;z-index:2}
+        @keyframes rippleAnim{to{transform:scale(4);opacity:0}}
+        .all-page{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;display:none;flex-direction:column;overflow-y:auto;padding:1.2rem}
+        .top-bar{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;flex-shrink:0}
+        .top-bar h2{flex:1;text-align:center;font-size:1.3rem;color:var(--fg);font-weight:700;font-family:'Outfit','Be Vietnam Pro',system-ui,sans-serif}
+        .btn-back{background:rgba(255,255,255,0.05);color:var(--fg);border:1px solid var(--card-border);padding:.45rem .85rem;border-radius:10px;cursor:pointer;font-family:'Be Vietnam Pro','Outfit',system-ui,sans-serif;font-size:.82rem;transition:all .2s;display:flex;align-items:center;gap:.35rem;backdrop-filter:blur(10px)}
+        .btn-back:hover{border-color:var(--accent)}
+        .filter-count{font-size:.78rem;color:var(--muted);text-align:center;margin-bottom:.4rem;flex-shrink:0}
+        .cat-filters{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin-bottom:.8rem;flex-shrink:0}
+        .cat-btn{padding:.3rem .8rem;border-radius:18px;font-size:.75rem;font-weight:500;border:1px solid var(--card-border);background:rgba(255,255,255,0.03);color:var(--fg2);cursor:pointer;transition:all .2s;font-family:'Be Vietnam Pro','Outfit',system-ui,sans-serif;backdrop-filter:blur(5px)}
+        .cat-btn.active{color:#000;border-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+        .cat-btn:hover{border-color:var(--muted)}
+        .search-wrap{position:relative;max-width:520px;width:100%;margin:0 auto 1rem;flex-shrink:0}
+        .search-wrap input{width:100%;padding:.75rem .9rem .75rem 2.5rem;font-size:.88rem;border:1px solid var(--card-border);border-radius:11px;background:rgba(255,255,255,0.04);color:var(--fg);font-family:'Be Vietnam Pro','Outfit',system-ui,sans-serif;outline:none;transition:all .25s;backdrop-filter:blur(10px)}
+        .search-wrap input:focus{border-color:var(--accent);background:rgba(255,255,255,0.06);box-shadow:0 0 0 3px rgba(245,158,11,0.08)}
+        .search-wrap .s-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem}
+        .search-wrap .s-clear{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);color:var(--muted);cursor:pointer;display:none;transition:color .2s}
+        .search-wrap .s-clear:hover{color:var(--fg)}
+        .search-wrap .s-clear.show{display:block}
+        .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;padding-bottom:1rem}
+        .grid-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;padding:1.2rem;cursor:pointer;transition:all .3s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden;backdrop-filter:var(--glass-blur);opacity:0;animation:cardIn .45s ease-out forwards}
+        .grid-card:hover{transform:translateY(-4px) scale(1.01);border-color:rgba(255,255,255,0.13);box-shadow:0 12px 32px rgba(0,0,0,0.45)}
+        .grid-card .gc-topline{position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0}
+        .grid-card .gc-shine{position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.025),transparent);transition:left .5s;pointer-events:none}
+        .grid-card:hover .gc-shine{left:100%}
+        .grid-card .gc-cat{font-size:.65rem;font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:.55rem;display:inline-block;padding:.12rem .45rem;border-radius:4px}
+        .grid-card .gc-term{font-size:1.25rem;font-weight:700;color:var(--fg);margin-bottom:.4rem;font-family:'Outfit','Be Vietnam Pro',system-ui,sans-serif}
+        .grid-card .gc-type-badge{font-size:.6rem;font-weight:600;padding:.08rem .35rem;border-radius:4px;margin-bottom:.4rem;display:inline-flex;align-items:center;gap:.25rem}
+        .grid-card .gc-formula{margin-bottom:.4rem;color:var(--accent);min-height:1.6em}
+        .grid-card .gc-def{font-size:.8rem;color:var(--fg2);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+        .grid-card.theory-card .gc-def{-webkit-line-clamp:3}
+        @keyframes cardIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .no-results{text-align:center;color:var(--muted);padding:2.5rem 0;font-size:.95rem}
+        .btn-learn-bottom{margin:0 auto 1.5rem;flex-shrink:0}
+        .learn-page{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;display:none;flex-direction:column}
+        .learn-header{background:rgba(4,8,16,0.92);border-bottom:1px solid var(--card-border);padding:.7rem 1.2rem;display:flex;align-items:center;gap:.8rem;flex-shrink:0;backdrop-filter:blur(20px);z-index:100}
+        .learn-header .stats{display:flex;gap:1.2rem;font-size:.8rem;color:var(--fg2);flex:1}
+        .learn-header .stats .st{display:flex;align-items:center;gap:.25rem}
+        .st-known{color:var(--success)}.st-unknown{color:var(--danger)}.st-remain{color:var(--accent)}
+        .progress-bar{height:3px;background:var(--card-border);width:100%;flex-shrink:0;position:relative;overflow:hidden}
+        .progress-bar .fill{height:100%;background:linear-gradient(90deg,var(--accent),#fbbf24);transition:width .4s ease;border-radius:0 2px 2px 0;position:relative}
+        .progress-bar .fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:24px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.35));animation:progGlow 1.5s ease-in-out infinite}
+        @keyframes progGlow{0%,100%{opacity:0}50%{opacity:1}}
+        .card-area{flex:1;display:flex;justify-content:center;align-items:center;padding:1.5rem;position:relative;min-height:0}
+        .fc-container{width:100%;max-width:520px;aspect-ratio:4/3;max-height:100%;position:relative;perspective:1200px}
+        .flashcard{width:100%;height:100%;position:absolute;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,0,.2,1);cursor:pointer;touch-action:none}
+        .flashcard.dragging{cursor:grabbing;transition:none}
+        .flashcard.flipped{transform:rotateY(180deg)}
+        .fc-face{position:absolute;width:100%;height:100%;border-radius:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;backface-visibility:hidden;padding:2rem;overflow-y:auto;overflow-x:hidden;background:rgba(8,16,32,0.7);border:1px solid var(--card-border);backdrop-filter:var(--glass-blur);box-shadow:0 16px 40px rgba(0,0,0,0.5)}
+        .fc-back{transform:rotateY(180deg)}
+        .fc-num{position:absolute;top:1rem;right:1.2rem;font-size:.75rem;color:var(--muted);font-weight:500}
+        .fc-cat-badge{position:absolute;top:1rem;left:1.2rem;font-size:.65rem;font-weight:600;padding:.15rem .5rem;border-radius:5px;letter-spacing:.3px;text-transform:uppercase}
+        .fc-term{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:700;color:var(--fg);text-align:center;font-family:'Outfit','Be Vietnam Pro',system-ui,sans-serif;margin:0}
+        .fc-hint{position:absolute;bottom:.8rem;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.75rem;color:var(--muted);animation:breathe 3s infinite}
+        @keyframes breathe{0%,100%{opacity:.25}50%{opacity:.7}}
+        .fc-def{font-size:.95rem;color:var(--fg2);text-align:center;line-height:1.65;max-width:95%;transition:all .3s;margin-bottom:0}
+        .fc-def.theory-mode{font-size:1.05rem;line-height:1.8;padding:0 .3rem}
+        .theory-ornament{display:none;color:var(--accent);font-size:1.1rem;opacity:.45;align-items:center;gap:.5rem}
+        .theory-ornament.show{display:flex;margin-bottom:.8rem}
+        .theory-ornament::before,.theory-ornament::after{content:'';width:24px;height:1px;background:var(--accent);opacity:.3}
+        .formula-box{background:var(--formula-bg);border:1px solid var(--accent);border-radius:12px;padding:1rem 1.5rem;margin-top:1.2rem;margin-bottom:.8rem;color:var(--accent);text-align:center;min-height:50px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(245,158,11,0.06),inset 0 0 16px rgba(245,158,11,0.03);transition:all .3s;flex-shrink:0}
+        .formula-box .katex{color:var(--accent);font-size:1.4em}
+        .formula-box .katex .mord,.formula-box .katex .mbin,.formula-box .katex .mrel,.formula-box .katex .mop,.formula-box .katex .mopen,.formula-box .katex .mclose{color:var(--accent)}
+        .fc-unit{font-size:.8rem;color:var(--muted);font-style:italic;transition:all .3s;flex-shrink:0}
+        .swipe-fb{position:absolute;top:50%;transform:translateY(-50%);font-size:3.5rem;opacity:0;pointer-events:none;transition:opacity .2s;filter:drop-shadow(0 0 8px currentColor)}
+        .swipe-fb.show{opacity:.85}
+        .swipe-fb.known{left:1.2rem;color:var(--success)}
+        .swipe-fb.unknown{right:1.2rem;color:var(--danger)}
+        .completion{display:none;text-align:center;padding:2.5rem;background:rgba(8,16,32,0.85);border:1px solid var(--card-border);border-radius:20px;max-width:420px;width:100%;backdrop-filter:var(--glass-blur)}
+        .completion h2{color:var(--accent);font-size:1.8rem;margin-bottom:.4rem;font-family:'Outfit','Be Vietnam Pro',system-ui,sans-serif}
+        .comp-trophy{font-size:3rem;margin-bottom:.8rem;animation:trophyBounce .7s ease-out}
+        @keyframes trophyBounce{0%{transform:scale(0) rotate(-15deg)}50%{transform:scale(1.15) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+        .completion p{color:var(--fg2);margin-bottom:1.2rem;font-size:.95rem}
+        .stats-box{background:rgba(0,0,0,0.35);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1.2rem;text-align:left;border:1px solid var(--card-border)}
+        .stats-box .row{display:flex;justify-content:space-between;padding:.4rem 0;font-size:.88rem}
+        .stats-box .row .lbl{color:var(--muted)}.stats-box .row .val{font-weight:600}
+        .encourage{margin-bottom:1.2rem;font-weight:600;font-size:.95rem}
+        .comp-actions{display:flex;flex-direction:column;gap:.5rem}
+        .swipe-particle{position:fixed;border-radius:50%;pointer-events:none;z-index:1000;transition:all .5s cubic-bezier(.25,.46,.45,.94)}
+        #confettiCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;pointer-events:none}
+        .kb-hint{position:absolute;bottom:.4rem;right:.8rem;display:flex;gap:.3rem;z-index:10}
+        .kb-hint span{font-size:.55rem;color:var(--muted);background:rgba(255,255,255,0.03);padding:.1rem .35rem;border-radius:3px;border:1px solid rgba(255,255,255,0.05)}
+        @media(max-width:768px){.fc-container{aspect-ratio:3/4}.fc-term{font-size:1.5rem}.formula-box .katex{font-size:1.1em}.formula-box{padding:.8rem 1rem;margin-top:.9rem}.cards-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.8rem}.card-area{padding:1rem .8rem}.learn-header .stats{gap:.5rem;font-size:.68rem}.kb-hint{display:none}.fc-def.theory-mode{font-size:.92rem}.grid-card{padding:1rem}}
+        @media(max-height:600px){.fc-container{aspect-ratio:5/3}.fc-face{padding:1.2rem}.fc-term{font-size:1.3rem}.fc-hint{bottom:.4rem;font-size:.65rem}}
+        @keyframes slideR{to{transform:translateX(150%) rotate(-20deg);opacity:0}}
+        @keyframes slideL{to{transform:translateX(-150%) rotate(20deg);opacity:0}}
+        @keyframes slideIn{from{transform:translateY(30px) scale(.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+        .anim-slideR{animation:slideR .4s ease-out forwards}
+        .anim-slideL{animation:slideL .4s ease-out forwards}
+        .anim-slideIn{animation:slideIn .4s cubic-bezier(.4,0,.2,1) forwards}
+        .anim-fadeIn{animation:fadeIn .45s ease-out forwards}
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+    </style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="intro-page" id="introPage">
+    <div class="atom-wrap"><div class="nucleus"></div><div class="orbit"><div class="electron"></div></div><div class="orbit"><div class="electron"></div></div><div class="orbit"><div class="electron"></div></div></div>
+    <h1 class="intro-title"><span class="t1">Flashcard </span><span class="t2">Vật Lý</span></h1>
+    <p class="intro-sub">Làm chủ các khái niệm và công thức vật lý qua thẻ ghi nhớ tương tác. Vuốt phải: đã thuộc, vuốt trái: chưa thuộc.</p>
+    <div class="card-count" id="totalCardCount"></div>
+    <div class="btn-group">
+        <button class="btn btn-primary" onclick="startAll(this,event)"><i class="fas fa-play"></i> Học tất cả</button>
+        <button class="btn btn-secondary" onclick="showAllPage(this,event)"><i class="fas fa-th"></i> Xem tất cả thẻ</button>
+        <button class="btn btn-orange" onclick="startRandom(this,event)"><i class="fas fa-shuffle"></i> Ngẫu nhiên 20 thẻ</button>
+    </div>
+</div>
+<div class="all-page" id="allPage">
+    <div class="top-bar"><button class="btn-back" onclick="goIntro(this,event)"><i class="fas fa-arrow-left"></i> Quay lại</button><h2>Tất cả thuật ngữ</h2><div style="width:80px"></div></div>
+    <div class="cat-filters" id="catFilters"></div>
+    <div class="search-wrap"><i class="fas fa-search s-icon"></i><input type="text" id="searchInput" placeholder="Tìm thuật ngữ, công thức, định nghĩa..."><i class="fas fa-times s-clear" id="searchClear" onclick="clearSearch()"></i></div>
+    <div class="filter-count" id="filterCount"></div>
+    <div class="cards-grid" id="cardsGrid"></div>
+    <div class="no-results" id="noResults" style="display:none">Không tìm thấy kết quả phù hợp</div>
+    <button class="btn btn-primary btn-learn-bottom" id="learnBtn" onclick="startFromAll(this,event)"><i class="fas fa-play"></i> Bắt đầu học bộ này</button>
+</div>
+<div class="learn-page" id="learnPage">
+    <header class="learn-header">
+        <div class="stats"><span class="st st-known"><i class="fas fa-check-circle"></i> Đã thuộc: <b id="kCnt">0</b></span><span class="st st-unknown"><i class="fas fa-times-circle"></i> Chưa thuộc: <b id="uCnt">0</b></span><span class="st st-remain"><i class="fas fa-layer-group"></i> Còn lại: <b id="rCnt">0</b></span></div>
+        <button class="btn-back" onclick="goIntro(this,event)"><i class="fas fa-arrow-left"></i> Thoát</button>
+    </header>
+    <div class="progress-bar"><div class="fill" id="progFill" style="width:0%"></div></div>
+    <main class="card-area">
+        <div class="fc-container" id="fcContainer">
+            <div class="flashcard" id="flashcard">
+                <div class="fc-face fc-front"><span class="fc-cat-badge" id="fcCatBadge"></span><span class="fc-num" id="fcNum"></span><div class="fc-term" id="fcTerm"></div><div class="fc-hint"><i class="fas fa-hand-pointer" style="margin-right:.25rem"></i> Nhấn để lật thẻ</div></div>
+                <div class="fc-face fc-back"><span class="fc-cat-badge" id="fcCatBadgeBack"></span><span class="fc-num" id="fcNumBack"></span><div class="theory-ornament" id="theoryOrnament"><i class="fas fa-book-open"></i> Lý thuyết</div><div class="fc-def" id="fcDef"></div><div class="formula-box" id="fcFormula"></div><div class="fc-unit" id="fcUnit"></div><div class="fc-hint"><i class="fas fa-hand-pointer" style="margin-right:.25rem"></i> Nhấn để quay lại</div></div>
+            </div>
+            <div class="swipe-fb known" id="swKnown"><i class="fas fa-check-circle"></i></div>
+            <div class="swipe-fb unknown" id="swUnknown"><i class="fas fa-times-circle"></i></div>
+        </div>
+        <div class="kb-hint"><span>Space: Lật</span><span>→: Thuộc</span><span>←: Chưa thuộc</span></div>
+        <div class="completion" id="completion">
+            <div class="comp-trophy" id="compTrophy"><i class="fas fa-trophy" style="color:var(--accent)"></i></div>
+            <h2>Hoàn thành!</h2><p>Bạn đã đi qua tất cả các thẻ.</p>
+            <div class="stats-box" id="compStats"></div><div class="encourage" id="encourage"></div>
+            <div class="comp-actions">
+                <button class="btn btn-primary" onclick="continueUnknown(this,event)"><i class="fas fa-redo"></i> Học tiếp từ chưa thuộc</button>
+                <button class="btn btn-secondary" onclick="resetAll(this,event)"><i class="fas fa-sync-alt"></i> Học lại từ đầu</button>
+                <button class="btn btn-secondary" onclick="goIntro(this,event)"><i class="fas fa-home"></i> Về trang chủ</button>
+            </div>
+        </div>
+    </main>
+</div>
+<script>
+const originalFlashcards=[
+// ══════ ĐO LƯỜNG & SAI SỐ ══════
+{term:'Phép đo trực tiếp',category:'Đo lường',definition:'Giá trị đại lượng cần đo được đọc trực tiếp trên dụng cụ đo (ví dụ: đo chiều dài bằng thước, đo nhiệt độ bằng nhiệt kế).',formula:'',unit:'',known:false},
+{term:'Phép đo gián tiếp',category:'Đo lường',definition:'Giá trị đại lượng cần đo được xác định thông qua các đại lượng đo trực tiếp và công thức tính toán (ví dụ: diện tích = dài × rộng).',formula:'',unit:'',known:false},
+{term:'Sai số hệ thống',category:'Đo lường',definition:'Sai số có tính quy luật, lặp lại ở tất cả lần đo, làm giá trị đo tăng hoặc giảm một lượng nhất định so với giá trị thực. Nguyên nhân: sai lệch dụng cụ, sai phương pháp.',formula:'',unit:'',known:false},
+{term:'Sai số ngẫu nhiên',category:'Đo lường',definition:'Sai số xuất phát từ sai sót của người đo hoặc yếu tố ngẫu nhiên bên ngoài, nguyên nhân không rõ ràng, dẫn đến phân tán kết quả quanh giá trị trung bình.',formula:'',unit:'',known:false},
+{term:'Sai số tuyệt đối (lần đo)',category:'Đo lường',definition:'Giá trị tuyệt đối hiệu số giữa giá trị trung bình và giá trị lần đo thứ i',formula:'\\Delta A_i = |\\bar{A} - A_i|',unit:'—',known:false},
+{term:'Sai số tuyệt đối trung bình',category:'Đo lường',definition:'Trung bình cộng các sai số tuyệt đối của n lần đo',formula:'\\overline{\\Delta A} = \\frac{\\Delta A_1 + \\Delta A_2 + \\cdots + \\Delta A_n}{n}',unit:'—',known:false},
+{term:'Sai số tuyệt đối phép đo',category:'Đo lường',definition:'Tổng sai số tuyệt đối trung bình và sai số hệ thống. Với dụng cụ cơ, sai số hệ thống thường lấy bằng nửa độ chia nhỏ nhất.',formula:'\\Delta A = \\overline{\\Delta A} + \\Delta A\'',unit:'—',known:false},
+{term:'Sai số tương đối',category:'Đo lường',definition:'Tỉ số phần trăm giữa sai số tuyệt đối và giá trị trung bình, cho biết mức độ chính xác của phép đo',formula:'\\delta A = \\frac{\\Delta A}{\\bar{A}} \\times 100\\%',unit:'%',known:false},
+{term:'Viết kết quả đo',category:'Đo lường',definition:'Kết quả ghi ở dạng giá trị trung bình cộng/trừ sai số tuyệt đối. Sai số tối đa 2 chữ số có nghĩa; nếu chữ số đầu là 1 hoặc 2 thì ghi 2 chữ số, từ 3 trở lên ghi 1 chữ số.',formula:'A = \\bar{A} \\pm \\Delta A',unit:'—',known:false},
+{term:'Sai số gián tiếp (tổng, hiệu)',category:'Đo lường',definition:'Sai số tuyệt đối của tổng hay hiệu bằng tổng sai số tuyệt đối các số hạng',formula:'\\Delta F = \\Delta x + \\Delta y + \\Delta z',unit:'—',known:false},
+{term:'Sai số gián tiếp (tích, thương)',category:'Đo lường',definition:'Sai số tỷ đối của tích hay thương bằng tổng sai số tỷ đối các thừa số',formula:'\\frac{\\Delta F}{F} = m\\frac{\\Delta x}{x} + n\\frac{\\Delta y}{y} + k\\frac{\\Delta z}{z}',unit:'—',known:false},
+{term:'Chữ số có nghĩa',category:'Đo lường',definition:'Quy tắc: số khác 0 đều có nghĩa; 0 giữa các số khác 0 có nghĩa; 0 bên trái số đầu khác 0 không có nghĩa; 0 bên phải có dấu thập phân thì có nghĩa; phép cộng trừ giữ bậc thập phân ít nhất, phép nhân chia giữ số chữ số ít nhất.',formula:'',unit:'',known:false},
+
+// ══════ HẰNG SỐ VẬT LÝ ══════
+{term:'Hằng số điện ε₀',category:'Hằng số',definition:'Hằng số điện môi chân không, xuất hiện trong định luật Coulomb',formula:'\\varepsilon_0 = 8{,}85 \\times 10^{-12}',unit:'C²/(N·m²)',known:false},
+{term:'Hằng số từ μ₀',category:'Hằng số',definition:'Hằng số từ thẩm chân không',formula:'\\mu_0 = 4\\pi \\times 10^{-7}',unit:'H/m',known:false},
+{term:'Hằng số hấp dẫn G',category:'Hằng số',definition:'Hằng số trong định luật hấp dẫn Newton',formula:'G = 6{,}67 \\times 10^{-11}',unit:'m³/(kg·s²)',known:false},
+{term:'Hằng số Planck h',category:'Hằng số',definition:'Hằng số cơ bản trong cơ học lượng tử',formula:'h = 6{,}626 \\times 10^{-34}',unit:'J·s',known:false},
+{term:'Điện tích nguyên tố e',category:'Hằng số',definition:'Điện tích cơ bản nhỏ nhất, bằng điện tích của proton',formula:'e = 1{,}6 \\times 10^{-19}',unit:'C',known:false},
+{term:'Tốc độ ánh sáng c',category:'Hằng số',definition:'Tốc độ ánh sáng trong chân không',formula:'c = 3 \\times 10^8',unit:'m/s',known:false},
+{term:'Hằng số khí R',category:'Hằng số',definition:'Hằng số phổ dụng trong phương trình trạng thái khí lý tưởng',formula:'R = 8{,}31',unit:'J/(mol·K)',known:false},
+{term:'Số Avogadro Nₐ',category:'Hằng số',definition:'Số hạt trong 1 mol chất',formula:'N_A = 6{,}02 \\times 10^{23}',unit:'nguyên tử/mol',known:false},
+{term:'Khối lượng electron mₑ',category:'Hằng số',definition:'Khối lượng của electron',formula:'m_e = 9{,}1 \\times 10^{-31}',unit:'kg',known:false},
+{term:'Đơn vị electron-volt',category:'Hằng số',definition:'Năng lượng của 1 electron được tăng tốc qua hiệu điện thế 1V',formula:'1 \\text{ eV} = 1{,}6 \\times 10^{-19}',unit:'J',known:false},
+
+// ══════ ĐỘNG HỌC ══════
+{term:'Chất điểm',category:'Động học',definition:'Mô hình vật lý coi vật có kích thước bằng không, chỉ giữ lại khối lượng. Áp dụng khi kích thước vật rất nhỏ so với độ dài đường đi.',formula:'',unit:'',known:false},
+{term:'Vận tốc tức thời',category:'Động học',definition:'Tốc độ đo được trong một khoảng thời gian rất ngắn tại một thời điểm xác định, là giới hạn của vận tốc trung bình khi Δt → 0.',formula:'v = \\frac{\\Delta s}{\\Delta t}',unit:'m/s',known:false},
+{term:'Độ dịch chuyển',category:'Động học',definition:'Khoảng cách vật di chuyển được theo một hướng xác định. Là đại lượng vectơ, khác với quãng đường (đại lượng vô hướng).',formula:'',unit:'',known:false},
+{term:'Gia tốc',category:'Động học',definition:'Đại lượng vectơ đặc trưng cho sự thay đổi của vận tốc theo thời gian, bằng thương số giữa độ biến thiên vận tốc và khoảng thời gian.',formula:'a = \\frac{\\Delta v}{\\Delta t}',unit:'m/s²',known:false},
+{term:'Hệ quy chiếu quán tính',category:'Động học',definition:'Hệ quy chiêu mô tả không gian và thời gian đồng nhất, đẳng hướng, không phụ thuộc thời gian. Trong hệ này, vật không chịu lực hoặc hợp lực bằng 0 thì đứng yên hoặc CTDĐ.',formula:'',unit:'',known:false},
+{term:'Hệ quy chiếu phi quán tính',category:'Động học',definition:'Hệ quy chiếu có xuất hiện lực quán tính, chuyển động có gia tốc so với hệ quy chiếu quán tính.',formula:'',unit:'',known:false},
+{term:'Va chạm đàn hồi',category:'Động học',definition:'Va chạm xuất hiện biến dạng đàn hồi trong thời gian rất ngắn, sau va chạm vật lấy lại hình dạng ban đầu và tách rời nhau. Cả động lượng và cơ năng bảo toàn.',formula:'',unit:'',known:false},
+{term:'Va chạm mềm',category:'Động học',definition:'Va chạm không đàn hồi, sau va chạm hai vật gắn chặt vào nhau chuyển động với cùng vận tốc. Động lượng bảo toàn nhưng cơ năng không bảo toàn.',formula:'',unit:'',known:false},
+{term:'CTTĐ - quãng đường',category:'Động học',definition:'Quãng đường đi được trong chuyển động thẳng đều',formula:'s = vt',unit:'m',known:false},
+{term:'CTDBDĐ - vận tốc',category:'Động học',definition:'Vận tốc tại thời điểm t trong chuyển động thẳng biến đổi đều',formula:'v = v_0 + at',unit:'m/s',known:false},
+{term:'CTDBDĐ - quãng đường',category:'Động học',definition:'Quãng đường đi được trong chuyển động thẳng biến đổi đều',formula:'s = v_0 t + \\frac{1}{2}at^2',unit:'m',known:false},
+{term:'CTDBDĐ - phương trình chuyển động',category:'Động học',definition:'Tọa độ tức thời theo thời gian',formula:'x = x_0 + v_0 t + \\frac{1}{2}at^2',unit:'m',known:false},
+{term:'CTDBDĐ - liên hệ v, a, s',category:'Động học',definition:'Công thức không chứa thời gian t',formula:'v^2 - v_0^2 = 2as',unit:'—',known:false},
+{term:'Rơi tự do - vận tốc',category:'Động học',definition:'Vận tốc khi rơi tự do không có vận tốc ban đầu',formula:'v = gt',unit:'m/s',known:false},
+{term:'Rơi tự do - quãng đường',category:'Động học',definition:'Quãng đường khi rơi tự do không có vận tốc ban đầu',formula:'s = \\frac{1}{2}gt^2',unit:'m',known:false},
+{term:'Ném ngang - thành phần ngang',category:'Động học',definition:'Chuyển động đều theo phương ngang',formula:'x = x_0 + v_0 \\cos\\alpha \\cdot t',unit:'m',known:false},
+{term:'Ném ngang - thành phần đứng',category:'Động học',definition:'Rơi tự do theo phương trọng lực',formula:'y = y_0 + v_0 \\sin\\alpha \\cdot t - \\frac{1}{2}gt^2',unit:'m',known:false},
+{term:'CTD đều - vận tốc dài',category:'Động học',definition:'Mối liên hệ giữa vận tốc tiếp tuyến và tốc độ góc',formula:'v = \\omega r',unit:'m/s',known:false},
+{term:'CTD đều - chu kỳ',category:'Động học',definition:'Thời gian hoàn thành một vòng quay',formula:'T = \\frac{2\\pi}{\\omega}',unit:'s',known:false},
+{term:'CTD đều - tần số',category:'Động học',definition:'Số vòng quay trong 1 giây',formula:'f = \\frac{1}{T} = \\frac{\\omega}{2\\pi}',unit:'Hz',known:false},
+{term:'CTD đều - gia tốc hướng tâm',category:'Động học',definition:'Gia tốc luôn hướng vào tâm, đặc trưng sự thay đổi hướng vận tốc',formula:'a_n = \\frac{v^2}{r} = \\omega^2 r',unit:'m/s²',known:false},
+{term:'CTD biến đổi - gia tốc góc',category:'Động học',definition:'Tốc độ biến thiên của tốc độ góc theo thời gian',formula:'\\beta = \\frac{\\Delta\\omega}{\\Delta t}',unit:'rad/s²',known:false},
+{term:'CTD biến đổi - tốc độ góc',category:'Động học',definition:'Tốc độ góc theo thời gian',formula:'\\omega = \\omega_0 + \\beta t',unit:'rad/s',known:false},
+{term:'CTD biến đổi - góc quay',category:'Động học',definition:'Góc quay theo thời gian',formula:'\\theta = \\theta_0 + \\omega_0 t + \\frac{1}{2}\\beta t^2',unit:'rad',known:false},
+{term:'CTD biến đổi - liên hệ ω, β, θ',category:'Động học',definition:'Công thức không chứa thời gian',formula:'\\omega^2 - \\omega_0^2 = 2\\beta(\\theta - \\theta_0)',unit:'—',known:false},
+{term:'CTD biến đổi - gia tốc tiếp tuyến',category:'Động học',definition:'Gia tốc tiếp tuyến làm thay đổi độ lớn vận tốc',formula:'a_t = r\\beta',unit:'m/s²',known:false},
+{term:'CTD biến đổi - gia tốc tổng',category:'Động học',definition:'Hợp vectơ gia tốc tiếp tuyến và hướng tâm',formula:'a = \\sqrt{a_t^2 + a_n^2} = \\sqrt{(r\\beta)^2 + (\\omega^2 r)^2}',unit:'m/s²',known:false},
+
+// ══════ ĐỘNG LỰC HỌC ══════
+{term:'Lực',category:'Động lực học',definition:'Đại lượng vectơ biểu thị sự tương tác giữa các vật thể, có khả năng làm thay đổi trạng thái chuyển động hoặc hình dạng vật thể. Đơn vị: Newton (N).',formula:'',unit:'',known:false},
+{term:'Lực tiếp xúc / không tiếp xúc',category:'Động lực học',definition:'Lực tiếp xúc: xuất hiện khi vật tiếp xúc trực tiếp (ma sát, đàn hồi). Lực không tiếp xúc: xuất hiện ngay cả khi không tiếp xúc (hấp dẫn, điện từ).',formula:'',unit:'',known:false},
+{term:'Các yếu tố của lực',category:'Động lực học',definition:'Bao gồm: điểm đặt (vị trí tác dụng), phương (đường thẳng dọc hướng tác dụng), chiều (hướng tác dụng), độ lớn (đo bằng N).',formula:'',unit:'',known:false},
+{term:'Định luật I Newton',category:'Động lực học',definition:'Vật không chịu lực nào hoặc hợp lực bằng 0 thì giữ nguyên trạng thái đứng yên hoặc chuyển động thẳng đều (định luật quán tính).',formula:'',unit:'',known:false},
+{term:'Định luật II Newton',category:'Động lực học',definition:'Gia tốc cùng hướng với hợp lực, tỷ lệ thuận với độ lớn lực và tỷ lệ nghịch với khối lượng vật',formula:'\\vec{F} = m\\vec{a}',unit:'N',known:false},
+{term:'Định luật III Newton',category:'Động lực học',definition:'Khi vật A tác dụng lực lên vật B thì vật B tác dụng lại một lực cùng độ lớn, ngược chiều, cùng phương, đặt trên cùng một đường thẳng.',formula:'',unit:'',known:false},
+{term:'Định luật hấp dẫn Newton',category:'Động lực học',definition:'Lực hấp dẫn giữa hai chất điểm tỷ lệ thuận tích khối lượng, tỷ lệ nghịch bình phương khoảng cách',formula:'F = G\\frac{m_1 m_2}{r^2}',unit:'N',known:false},
+{term:'Định luật Hooke',category:'Động lực học',definition:'Trong giới hạn đàn hồi, độ lớn lực đàn hồi tỷ lệ thuận với độ biến dạng',formula:'F_{\\text{đ}} = k\\Delta l = k(l - l_0)',unit:'N',known:false},
+{term:'Lực ma sát trượt',category:'Động lực học',definition:'Lực cản trượt trên bề mặt, ngược chiều vận tốc, không phụ thuộc diện tích tiếp xúc và tốc độ, tỷ lệ với áp lực',formula:'F_{\\text{mst}} = \\mu N',unit:'N',known:false},
+{term:'Lực ma sát lăn',category:'Động lực học',definition:'Lực ma sát khi vật lăn trên bề mặt, thường nhỏ hơn lực ma sát trượt đáng kể',formula:'F_{\\text{msl}} = \\mu_l N',unit:'N',known:false},
+{term:'Lực ma sát nghỉ',category:'Động lực học',definition:'Lực xuất hiện để giữ vật đứng yên trên bề mặt, có độ lớn cực đại tỷ lệ với áp lực',formula:'F_{\\text{msn}} \\leq \\mu_0 N',unit:'N',known:false},
+{term:'Lực hướng tâm',category:'Động lực học',definition:'Hợp lực tác dụng vào vật chuyển động tròn gây ra gia tốc hướng tâm',formula:'F = \\frac{mv^2}{r} = m\\omega^2 r',unit:'N',known:false},
+{term:'Mômen lực',category:'Động lực học',definition:'Đại lượng đặc trưng tác dụng làm quay của lực, bằng tích lực với cánh tay đòn',formula:'M = F \\cdot d',unit:'N·m',known:false},
+{term:'Quy tắc mômen lực',category:'Động lực học',definition:'Vật có trục quay cố định cân bằng khi tổng mômen lực quay theo chiều kim đồng hồ bằng tổng mômen lực quay ngược chiều kim đồng hồ.',formula:'\\Sigma M_{\\text{cw}} = \\Sigma M_{\\text{ccw}}',unit:'—',known:false},
+
+// ══════ ĐỘNG LƯỢNG & CƠ NĂNG ══════
+{term:'Động lượng',category:'Cơ năng',definition:'Đại lượng vectơ bằng khối lượng nhân vận tốc, cùng hướng với vận tốc',formula:'\\vec{p} = m\\vec{v}',unit:'kg·m/s',known:false},
+{term:'Định luật bảo toàn động lượng',category:'Cơ năng',definition:'Nếu không có ngoại lực tác dụng lên hệ (hệ cô lập) thì tổng động lượng của hệ không đổi',formula:'\\vec{p}_1 + \\vec{p}_2 = \\text{const}',unit:'—',known:false},
+{term:'Nguyên lý phản lực (tên lửa)',category:'Cơ năng',definition:'Tên lửa khối lượng M, phụt khối lượng m với vận tốc v, tên lửa chuyển động ngược chiều với vận tốc V. Không phụ thuộc môi trường.',formula:'MV = mv',unit:'kg·m/s',known:false},
+{term:'Công của lực',category:'Cơ năng',definition:'Công thực hiện khi lực F di chuyển điểm đặt một đoạn s, tạo góc α với hướng lực',formula:'A = Fs\\cos\\alpha',unit:'J',known:false},
+{term:'Công suất',category:'Cơ năng',definition:'Tốc độ thực hiện công, bằng công chia cho thời gian',formula:'P = \\frac{A}{t}',unit:'W',known:false},
+{term:'Động năng',category:'Cơ năng',definition:'Năng lượng có được do chuyển động',formula:'W_k = \\frac{1}{2}mv^2',unit:'J',known:false},
+{term:'Thế năng trọng trường',category:'Cơ năng',definition:'Năng lượng tương tác giữa Trái Đất và vật phụ thuộc vị trí trong trọng trường',formula:'W_p = mgz',unit:'J',known:false},
+{term:'Thế năng đàn hồi',category:'Cơ năng',definition:'Năng lượng tiềm năng của vật đàn hồi khi bị biến dạng',formula:'W_p = \\frac{1}{2}k(\\Delta l)^2',unit:'J',known:false},
+{term:'Cơ năng',category:'Cơ năng',definition:'Tổng động năng và thế năng của vật',formula:'W = W_k + W_p',unit:'J',known:false},
+{term:'Định luật bảo toàn cơ năng',category:'Cơ năng',definition:'Khi chỉ có lực thế (trọng lực, đàn hồi, tĩnh điện) tác dụng, không có ma sát hay cản, cơ năng được bảo toàn',formula:'W_k + W_p = \\text{const}',unit:'—',known:false},
+{term:'Định luật bảo toàn năng lượng',category:'Cơ năng',definition:'Năng lượng không tự sinh hay mất đi, chỉ chuyển hóa từ dạng này sang dạng khác hoặc truyền từ vật này sang vật khác.',formula:'',unit:'',known:false},
+
+// ══════ ĐIỆN TRƯỜNG ══════
+{term:'Định luật Coulomb',category:'Điện trường',definition:'Lực tương tác tĩnh điện giữa hai điện tích điểm tỷ lệ thuận tích điện tích, tỷ lệ nghịch bình phương khoảng cách',formula:'F = k\\frac{q_1 q_2}{r^2}',unit:'N',known:false},
+{term:'Hệ số k trong Coulomb',category:'Điện trường',definition:'Hệ số tỷ lệ trong định luật Coulomb, liên hệ với hằng số điện môi chân không',formula:'k = \\frac{1}{4\\pi\\varepsilon_0} = 9 \\times 10^9',unit:'N·m²/C²',known:false},
+{term:'Cường độ điện trường',category:'Điện trường',definition:'Đại lượng đặc trưng tác dụng lực của điện trường tại một điểm, bằng lực điện chia cho điện tích thử',formula:'E = \\frac{F}{q}',unit:'V/m',known:false},
+{term:'Cường độ điện trường (điện tích điểm)',category:'Điện trường',definition:'Cường độ điện trường do một điện tích điểm Q gây ra tại khoảng cách r',formula:'E = k\\frac{Q}{r^2}',unit:'V/m',known:false},
+{term:'Đường sức điện',category:'Điện trường',definition:'Đường cong hở, tiếp tuyến tại mỗi điểm trùng phương và chiều với cường độ điện trường. Xuất phát từ điện tích dương, kết thúc ở điện tích âm.',formula:'',unit:'',known:false},
+{term:'Điện trường đều (bản phẳng)',category:'Điện trường',definition:'Cường độ điện trường giữa hai bản kim loại phẳng song song tích điện trái dấu',formula:'E = \\frac{U}{d}',unit:'V/m',known:false},
+{term:'Công của lực điện',category:'Điện trường',definition:'Công khi điện tích q di chuyển trong điện trường đều',formula:'A = qEd',unit:'J',known:false},
+{term:'Điện thế',category:'Điện trường',definition:'Đại lượng đặc trưng điện trường về mặt thế năng, bằng công dịch chuyển đơn vị điện tích dương từ vô cực đến điểm đó',formula:'V = \\frac{A_{\\infty \\to M}}{q}',unit:'V',known:false},
+{term:'Hiệu điện thế',category:'Điện trường',definition:'Khả năng sinh công của điện trường khi dịch chuyển điện tích giữa hai điểm',formula:'U_{MN} = V_M - V_N = \\frac{A_{MN}}{q}',unit:'V',known:false},
+{term:'Điện dung tụ điện',category:'Điện trường',definition:'Khả năng tích điện của tụ điện ở một hiệu điện thế nhất định',formula:'C = \\frac{Q}{U}',unit:'F',known:false},
+{term:'Điện dung tụ phẳng',category:'Điện trường',definition:'Điện dung của tụ phẳng phụ thuộc diện tích bản, khoảng cách và điện môi',formula:'C = \\frac{\\varepsilon S}{4\\pi k d}',unit:'F',known:false},
+{term:'Tụ ghép nối tiếp',category:'Điện trường',definition:'Điện tích bằng nhau, hiệu điện thế cộng. Điện dung tương đương nhỏ hơn điện dung nhỏ nhất',formula:'\\frac{1}{C} = \\frac{1}{C_1} + \\frac{1}{C_2} + \\cdots',unit:'F',known:false},
+{term:'Tụ ghép song song',category:'Điện trường',definition:'Hiệu điện thế bằng nhau, điện tích cộng. Điện dung tương đương bằng tổng các điện dung',formula:'C = C_1 + C_2 + \\cdots',unit:'F',known:false},
+{term:'Năng lượng tụ điện',category:'Điện trường',definition:'Năng lượng tích trữ trong tụ điện',formula:'W = \\frac{QU}{2} = \\frac{CU^2}{2} = \\frac{Q^2}{2C}',unit:'J',known:false},
+
+// ══════ DÒNG ĐIỆN ══════
+{term:'Cường độ dòng điện',category:'Dòng điện',definition:'Điện lượng dịch chuyển qua tiết diện trong đơn vị thời gian',formula:'I = \\frac{\\Delta q}{\\Delta t}',unit:'A',known:false},
+{term:'Liên hệ I, n, v, S',category:'Dòng điện',definition:'Cường độ dòng điện qua mật độ hạt tải điện, tốc độ dịch chuyển và tiết diện dây dẫn',formula:'I = nSve',unit:'A',known:false},
+{term:'Định luật Ohm',category:'Dòng điện',definition:'Cường độ dòng điện tỷ lệ thuận hiệu điện thế, tỷ lệ nghịch điện trở',formula:'I = \\frac{U}{R}',unit:'A',known:false},
+{term:'Điện trở mắc nối tiếp',category:'Dòng điện',definition:'Điện trở tương đương bằng tổng các điện trở. Cường độ bằng nhau, hiệu điện thế cộng',formula:'R = R_1 + R_2 + \\cdots',unit:'Ω',known:false},
+{term:'Điện trở mắc song song',category:'Dòng điện',definition:'Nghịch đảo điện trở tương đương bằng tổng nghịch đảo. Hiệu điện thế bằng nhau, cường độ cộng',formula:'\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\cdots',unit:'Ω',known:false},
+{term:'Điện trở suất',category:'Dòng điện',definition:'Đặc tính phụ thuộc bản chất vật liệu, dùng tính điện trở dây dẫn',formula:'R = \\rho\\frac{\\ell}{S}',unit:'Ω·m',known:false},
+{term:'Điện trở phụ thuộc nhiệt độ',category:'Dòng điện',definition:'Điện trở kim loại tăng gần đúng tuyến tính khi nhiệt độ tăng',formula:'R = R_0[1 + \\alpha(t - t_0)]',unit:'Ω',known:false},
+{term:'Siêu dẫn',category:'Dòng điện',definition:'Một số kim loại và hợp kim khi nhiệt độ thấp hơn nhiệt độ tới hạn T_c thì điện trở đột ngột giảm xuống bằng 0.',formula:'',unit:'',known:false},
+{term:'Suất điện động',category:'Dòng điện',definition:'Khả năng thực hiện công của nguồn điện, bằng công lực lạ chia cho điện tích dịch chuyển bên trong nguồn',formula:'E = \\frac{A}{q}',unit:'V',known:false},
+{term:'Định luật Ohm toàn mạch',category:'Dòng điện',definition:'Cường độ dòng điện tỷ lệ thuận suất điện động, tỷ lệ nghịch tổng trở toàn mạch',formula:'I = \\frac{E}{R + r}',unit:'A',known:false},
+{term:'Công suất điện',category:'Dòng điện',definition:'Năng lượng điện tiêu thụ trong đơn vị thời gian',formula:'P = UI = \\frac{U^2}{R} = I^2 R',unit:'W',known:false},
+{term:'Định luật Joule-Lenz',category:'Dòng điện',definition:'Nhiệt lượng tỏa ra tỷ lệ thuận điện trở, bình phương cường độ dòng điện và thời gian',formula:'Q = I^2 R t',unit:'J',known:false},
+
+// ══════ TỪ TRƯỜNG ══════
+{term:'Cảm ứng từ B',category:'Từ trường',definition:'Đại lượng vectơ đặc trưng từ trường về mặt tác dụng lực, phương trùng với kim nam châm cân bằng, chiều từ cực Nam sang cực Bắc.',formula:'',unit:'T',known:false},
+{term:'Đường sức từ',category:'Từ trường',definition:'Đường cong kín hoặc vô hạn ở hai đầu, không cắt nhau, có chiều xác định. Xác định bằng quy tắc nắm bàn tay phải.',formula:'',unit:'',known:false},
+{term:'Lực Lorentz',category:'Từ trường',definition:'Lực từ tác dụng lên hạt điện tích q chuyển động với vận tốc v trong từ trường B, vuông góc với cả v và B',formula:'F = qvB\\sin\\alpha',unit:'N',known:false},
+{term:'Lực từ (dây dẫn)',category:'Từ trường',definition:'Lực từ tác dụng lên đoạn dây dẫn dài L mang dòng điện I trong từ trường đều',formula:'F = BIL\\sin\\alpha',unit:'N',known:false},
+{term:'Từ thông',category:'Từ trường',definition:'Đại lượng đặc trưng số đường sức từ đi qua một diện tích',formula:'\\Phi = B S \\cos\\alpha',unit:'Wb',known:false},
+{term:'Định luật Faraday',category:'Từ trường',definition:'Suất điện động cảm ứng tỷ lệ với tốc độ biến thiên từ thông qua mạch',formula:'e = -N\\frac{\\Delta\\Phi}{\\Delta t}',unit:'V',known:false},
+{term:'Định luật Lenz',category:'Từ trường',definition:'Dòng cảm ứng có chiều sao cho từ trường nó sinh ra chống lại sự biến thiên của từ thông gốc qua mạch.',formula:'',unit:'',known:false},
+{term:'Máy phát điện - suất điện động',category:'Từ trường',definition:'Suất điện động cảm ứng xoay chiều trong khung dây N vòng quay đều trong từ trường đều',formula:'e = E_0\\cos(\\omega t + \\varphi_0)',unit:'V',known:false},
+{term:'Suất điện động cực đại',category:'Từ trường',definition:'Giá trị cực đại của suất điện động cảm ứng',formula:'E_0 = NB\\omega S',unit:'V',known:false},
+{term:'Cường độ hiệu dụng',category:'Từ trường',definition:'Giá trị bằng √2 lần nhỏ hơn cực đại, ampe kế và vôn kế đo giá trị này',formula:'I = \\frac{I_0}{\\sqrt{2}}, \\quad U = \\frac{U_0}{\\sqrt{2}}',unit:'A, V',known:false},
+{term:'Máy biến áp lý tưởng',category:'Từ trường',definition:'Điện áp hiệu dụng tỷ lệ với số vòng cuộn dây',formula:'\\frac{U_1}{U_2} = \\frac{N_1}{N_2}',unit:'—',known:false},
+
+// ══════ DAO ĐỘNG & SÓNG ══════
+{term:'Dao động điều hòa',category:'Dao động',definition:'Dao động được mô tả bằng phương trình cosin (hoặc sin), có biên độ, tần số góc và pha không đổi',formula:'x = A\\cos(\\omega t + \\varphi)',unit:'m',known:false},
+{term:'Con lắc lò xo',category:'Dao động',definition:'Tần số góc và chu kỳ dao động của con lắc lò xo',formula:'\\omega = \\sqrt{\\frac{k}{m}}, \\quad T = 2\\pi\\sqrt{\\frac{m}{k}}',unit:'rad/s, s',known:false},
+{term:'Con lắc đơn',category:'Dao động',definition:'Tần số góc và chu kỳ dao động của con lắc đơn',formula:'\\omega = \\sqrt{\\frac{g}{L}}, \\quad T = 2\\pi\\sqrt{\\frac{L}{g}}',unit:'rad/s, s',known:false},
+{term:'Cộng hưởng',category:'Dao động',definition:'Hiện tượng biên độ dao động cưỡng bức tăng cực đại khi tần số lực cưỡng bức bằng tần số riêng của hệ.',formula:'f_{\\text{lực}} = f_0',unit:'—',known:false},
+{term:'Bước sóng',category:'Sóng',definition:'Khoảng cách giữa hai điểm gần nhau cùng pha trên đường truyền sóng',formula:'\\lambda = vT = \\frac{v}{f}',unit:'m',known:false},
+{term:'Sóng dọc',category:'Sóng',definition:'Phần tử môi trường dao động theo phương trùng với phương truyền sóng. Truyền được trong khí, lỏng, rắn.',formula:'',unit:'',known:false},
+{term:'Sóng ngang',category:'Sóng',definition:'Phần tử môi trường dao động vuông góc với phương truyền sóng. Truyền được ở mặt lỏng và trong rắn.',formula:'',unit:'',known:false},
+{term:'Sóng điện từ',category:'Sóng',definition:'Điện từ trường lan truyền, là sóng ngang có E và B vuông góc nhau và vuông góc phương truyền. Tốc độ trong chân không bằng c.',formula:'c = 3 \\times 10^8 \\text{ m/s}',unit:'m/s',known:false},
+{term:'Sóng dừng',category:'Sóng',definition:'Hai sóng cùng biên độ, cùng bước sóng truyền ngược chiều gặp nhau. Khoảng cách hai bụng liền kề hoặc hai nút liền kề bằng λ/2.',formula:'',unit:'',known:false},
+{term:'Mức cường độ âm',category:'Sóng',definition:'Đại lượng tính bằng logarit của tỉ số cường độ âm với cường độ âm chuẩn',formula:'L = \\lg\\frac{I}{I_0} \\text{ (B)} = 10\\lg\\frac{I}{I_0} \\text{ (dB)}',unit:'B, dB',known:false},
+
+// ══════ QUANG HỌC ══════
+{term:'Định luật truyền thẳng ánh sáng',category:'Quang học',definition:'Ánh sáng truyền đi theo đường thẳng trong môi trường đồng nhất.',formula:'',unit:'',known:false},
+{term:'Định luật phản xạ',category:'Quang học',definition:'Tia phản xạ nằm trong mặt phẳng tới, góc phản xạ bằng góc tới (so với pháp tuyến).',formula:'i_{\\text{phản xạ}} = i_{\\text{tới}}',unit:'—',known:false},
+{term:'Định luật Snell (khúc xạ)',category:'Quang học',definition:'Tia khúc xạ nằm trong mặt phẳng tới, tỉ số sin góc tới và sin góc khúc xạ bằng tỉ số chiết suất',formula:'n_1 \\sin i = n_2 \\sin r',unit:'—',known:false},
+{term:'Tán sắc ánh sáng',category:'Quang học',definition:'Chùm sáng trắng qua lăng kính phân thành các màu: đỏ → da cam → vàng → lục → lam → chàm → tím. Đỏ lệch ít nhất, tím lệch nhiều nhất.',formula:'',unit:'',known:false},
+{term:'Giao thoa Young',category:'Quang học',definition:'Khoảng vân giao thoa phụ thuộc bước sóng, khoảng cách từ nguồn đến màn và khoảng cách hai khe',formula:'i = \\frac{\\lambda D}{a}',unit:'m',known:false},
+{term:'Ánh sáng phân cực',category:'Quang học',definition:'Ánh sáng phân cực toàn phần: điện trường chỉ dao động theo một phương xác định vuông góc tia sáng. Ánh sáng tự nhiên: dao động đều mọi phương.',formula:'',unit:'',known:false},
+
+// ══════ NHIỆT HỌC ══════
+{term:'Mô hình động học phân tử',category:'Nhiệt học',definition:'Chất cấu tạo từ phân tử chuyển động không ngừng (chuyển động nhiệt). Giữa phân tử có lực tương tác (hút và đẩy). Khoảng cách lớn thì lực không đáng kể.',formula:'',unit:'',known:false},
+{term:'Chuyển đổi thể',category:'Nhiệt học',definition:'Nóng chảy (rắn→lỏng), đông đặc (lỏng→rắn), bay hơi (lỏng→khí bề mặt), ngưng tụ (khí→lỏng), sôi (lỏng→khí toàn bộ), thăng hoa (rắn→khí).',formula:'',unit:'',known:false},
+{term:'Nhiệt độ tuyệt đối',category:'Nhiệt học',definition:'Quy đổi giữa nhiệt độ Celsius và Kelvin',formula:'T(K) = t(°C) + 273{,}15',unit:'K',known:false},
+{term:'Nhiệt dung riêng',category:'Nhiệt học',definition:'Nhiệt lượng cần thiết để 1 kg chất tăng 1K',formula:'Q = mc\\Delta t',unit:'J/(kg·K)',known:false},
+{term:'Nhiệt nóng chảy riêng',category:'Nhiệt học',definition:'Nhiệt lượng cần thiết để 1 kg chất chuyển hoàn toàn từ rắn sang lỏng ở nhiệt độ nóng chảy',formula:'Q = m\\lambda',unit:'J/kg',known:false},
+{term:'Nhiệt hóa hơi riêng',category:'Nhiệt học',definition:'Nhiệt lượng cần thiết để 1 kg chất chuyển hoàn toàn từ lỏng sang khí ở nhiệt độ không đổi',formula:'Q = mL',unit:'J/kg',known:false},
+{term:'Định luật I nhiệt động lực học',category:'Nhiệt học',definition:'Độ biến thiên nội năng bằng tổng công và nhiệt lượng hệ nhận được',formula:'\\Delta U = A + Q',unit:'J',known:false},
+{term:'Định luật II nhiệt động lực học',category:'Nhiệt học',definition:'Claudius: Nhiệt không thể tự truyền từ vật lạnh sang vật nóng. Carnot: Không thể chuyển hóa toàn bộ nhiệt thành công cơ học.',formula:'',unit:'',known:false},
+{term:'Phương trình trạng thái khí lý tưởng',category:'Nhiệt học',definition:'Liên hệ áp suất, thể tích, số mol và nhiệt độ',formula:'pV = nRT',unit:'—',known:false},
+{term:'Định luật Boyle (đẳng nhiệt)',category:'Nhiệt học',definition:'Ở nhiệt độ không đổi, áp suất tỷ lệ nghịch với thể tích',formula:'pV = \\text{const}',unit:'—',known:false},
+{term:'Định luật Charles (đẳng áp)',category:'Nhiệt học',definition:'Ở áp suất không đổi, thể tích tỷ lệ thuận nhiệt độ tuyệt đối',formula:'\\frac{V}{T} = \\text{const}',unit:'—',known:false},
+{term:'Động năng trung bình phân tử',category:'Nhiệt học',definition:'Động năng tịnh tiến trung bình của phân tử khí lý tưởng tỷ lệ thuận nhiệt độ tuyệt đối',formula:'\\frac{mv^2}{2} = \\frac{3}{2}kT',unit:'J',known:false},
+{term:'Áp suất khí lý tưởng',category:'Nhiệt học',definition:'Áp suất liên hệ với mật độ và động năng trung bình phân tử',formula:'p = \\frac{1}{3}\\frac{N}{V}mv^2 = \\frac{1}{3}n_0 mv^2',unit:'Pa',known:false},
+
+// ══════ HẠT NHÂN ══════
+{term:'Cấu tạo hạt nhân',category:'Hạt nhân',definition:'Hạt nhân gồm A nucleon: Z proton và N = A − Z neutron. Ký hiệu: ᴬ_X. Proton mang điện tích +e, neutron không mang điện.',formula:'N = A - Z',unit:'—',known:false},
+{term:'Độ hụt khối',category:'Hạt nhân',definition:'Khối lượng hạt nhân nhỏ hơn tổng khối lượng các nucleon riêng lẻ',formula:'\\Delta m = Zm_p + (A - Z)m_n - m_X',unit:'kg',known:false},
+{term:'Năng lượng liên kết hạt nhân',category:'Hạt nhân',definition:'Năng lượng tối thiểu cần cung cấp để tách hạt nhân thành các nucleon, liên hệ với độ hụt khối qua E=mc²',formula:'E_n = \\Delta m \\cdot c^2',unit:'J',known:false},
+{term:'Năng lượng liên kết riêng',category:'Hạt nhân',definition:'Năng lượng liên kết tính cho 1 nucleon, đặc trưng mức độ bền vững của hạt nhân',formula:'e = \\frac{E_n}{A}',unit:'J/nucleon',known:false},
+{term:'Bảo toàn phản ứng hạt nhân',category:'Hạt nhân',definition:'Bảo toàn số khối (A), số điện tích (Z), động lượng và năng lượng toàn phần trong mọi phản ứng hạt nhân.',formula:'A_1 + A_2 = A_3 + A_4, \\quad Z_1 + Z_2 = Z_3 + Z_4',unit:'—',known:false},
+{term:'Năng lượng phản ứng hạt nhân',category:'Hạt nhân',definition:'Năng lượng tỏa ra bằng độ hụt khối nhân với c²',formula:'E = (m_{\\text{trước}} - m_{\\text{sau}})c^2',unit:'J',known:false},
+{term:'Phân hạch',category:'Hạt nhân',definition:'Quá trình hạt nhân nặng vỡ thành các hạt nhân nhẹ hơn, giải phóng năng lượng.',formula:'',unit:'',known:false},
+{term:'Nhiệt hạch',category:'Hạt nhân',definition:'Quá trình hai hay nhiều hạt nhân nhẹ kết hợp thành hạt nhân nặng hơn, cần nhiệt độ rất cao (~10⁸ K).',formula:'',unit:'',known:false},
+{term:'Phóng xạ alpha',category:'Hạt nhân',definition:'Phát ra hạt nhân He (2 proton, 2 neutron). Số khối giảm 4, số nguyên tử giảm 2.',formula:'{}^A_Z X \\to {}^{A-4}_{Z-2} Y + {}^4_2 He',unit:'—',known:false},
+{term:'Phóng xạ beta',category:'Hạt nhân',definition:'Phát ra electron (β⁻) hoặc positron (β⁺). Số khối không đổi, số nguyên tử thay đổi ±1.',formula:'{}^A_Z X \\to {}^A_{Z+1} Y + {}^0_{-1}e + \\bar{\\nu}',unit:'—',known:false},
+{term:'Chu kỳ bán rã',category:'Hạt nhân',definition:'Thời gian để số hạt nhân phóng xạ giảm đi một nửa, liên hệ với hằng số phóng xạ',formula:'T = \\frac{\\ln 2}{\\lambda}',unit:'s',known:false},
+{term:'Quy luật phân rã',category:'Hạt nhân',definition:'Số hạt nhân và độ phóng xạ giảm theo hàm số mũ theo thời gian',formula:'N = N_0 e^{-\\lambda t}, \\quad H = H_0 e^{-\\lambda t}',unit:'—',known:false},
+{term:'Độ phóng xạ',category:'Hạt nhân',definition:'Số hạt nhân phân rã trong 1 giây',formula:'H = \\lambda N',unit:'Bq',known:false},
+
+// ══════ VẬT LÝ HIỆN ĐẠI ══════
+{term:'Quang điện ngoài',category:'Hiện đại',definition:'Ánh sáng làm bật electron ra khỏi bề mặt kim loại.',formula:'',unit:'',known:false},
+{term:'Thuyết lượng tử ánh sáng',category:'Hiện đại',definition:'Chùm sáng là chùm photon. Mỗi photon mang năng lượng tỉ lệ thuận tần số, chỉ tồn tại khi chuyển động với tốc độ c.',formula:'\\varepsilon = hf',unit:'J',known:false},
+{term:'Định luật quang điện 1',category:'Hiện đại',definition:'Quang điện chỉ xảy ra khi bước sóng kích thích nhỏ hơn hoặc bằng giới hạn quang điện của kim loại',formula:'\\lambda \\leq \\lambda_0',unit:'—',known:false},
+{term:'Định luật quang điện 2',category:'Hiện đại',definition:'Cường độ dòng quang điện bão hòa tỷ lệ thuận với cường độ chùm sáng kích thích',formula:'I_{\\text{bão hòa}} \\propto \\text{Cường độ sáng}',unit:'—',known:false},
+{term:'Định luật quang điện 3',category:'Hiện đại',definition:'Động năng ban đầu cực đại của quang electron không phụ thuộc cường độ sáng mà chỉ phụ thuộc bước sóng và bản chất kim loại',formula:'',unit:'',known:false},
+{term:'Công thức Einstein',category:'Hiện đại',definition:'Năng lượng photon bằng công thoát electron cộng động năng cực đại',formula:'hf = A + \\frac{mv_{\\max}^2}{2}',unit:'J',known:false},
+{term:'Giới hạn quang điện',category:'Hiện đại',definition:'Bước sóng cực đại hoặc tần số cực tiểu để quang điện xảy ra',formula:'\\lambda_0 = \\frac{hc}{A}, \\quad f_0 = \\frac{A}{h}',unit:'m, Hz',known:false},
+{term:'Mẫu nguyên tử Bohr - trạng thái dừng',category:'Hiện đại',definition:'Nguyên tử chỉ tồn tại ở các trạng thái có năng lượng xác định. Ở trạng thái dừng, electron chuyển động trên quỹ đạo xác định, nguyên tử không bức xạ.',formula:'',unit:'',known:false},
+{term:'Mẫu Bohr - bức xạ / hấp thụ',category:'Hiện đại',definition:'Khi chuyển trạng thái, nguyên tử phát ra hoặc hấp thụ một photon có năng lượng đúng bằng hiệu năng lượng hai trạng thái',formula:'h f_{nm} = E_m - E_n',unit:'J',known:false},
+{term:'Quang phổ vạch phát xạ',category:'Hiện đại',definition:'Khi electron chuyển từ mức năng lượng cao xuống thấp, phát ra photon tạo vạch sáng riêng rẽ trên nền tối.',formula:'',unit:'',known:false},
+{term:'Quang phổ vạch hấp thụ',category:'Hiện đại',definition:'Khi electron ở mức thấp hấp thụ photon phù hợp từ chùm sáng trắng, tạo vạch tối trên nền quang phổ liên tục.',formula:'',unit:'',known:false},
+];
+
+document.getElementById('totalCardCount').textContent=originalFlashcards.length+' thuật ngữ \u2022 Từ tài liệu Đánh giá tư duy BK';
+const catColors={'Đo lường':'#8b5cf6','Hằng số':'#06b6d4','Động học':'#f59e0b','Động lực học':'#ef4444','Cơ năng':'#10b981','Điện trường':'#3b82f6','Dòng điện':'#6366f1','Từ trường':'#ec4899','Dao động':'#14b8a6','Sóng':'#14b8a6','Quang học':'#f97316','Nhiệt học':'#f43f5e','Hạt nhân':'#a855f7','Hiện đại':'#0ea5e9'};
+let flashcards=[],filteredCards=[],currentIndex=0,isFlipped=false,isDragging=false,isSwiping=false,isAnimating=false;
+let startX=0,currentX=0,cardWidth=0,velocity=0,lastX=0,lastTime=0,activeCatFilter='all',searchTerm='';
+
+document.addEventListener('click',function(e){const b=e.target.closest('.btn');if(!b)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,rip=document.createElement('span');rip.className='ripple';rip.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';b.appendChild(rip);setTimeout(()=>rip.remove(),500)});
+function showPage(id){['introPage','allPage','learnPage'].forEach(p=>{const el=document.getElementById(p);el.style.display='none';el.classList.remove('page-enter')});const pg=document.getElementById(id);pg.style.display='flex';void pg.offsetWidth;pg.classList.add('page-enter')}
+function goIntro(){resetState();showPage('introPage')}
+function startAll(){flashcards=originalFlashcards.map(c=>({...c}));filteredCards=[...flashcards];resetState();showPage('learnPage');initLearning()}
+function startRandom(){const s=originalFlashcards.map(c=>({...c})).sort(()=>Math.random()-.5);flashcards=s.slice(0,20);filteredCards=[...flashcards];resetState();showPage('learnPage');initLearning()}
+function startFromAll(){const g=getFilteredCards();flashcards=g.length?g.map(c=>({...c})):originalFlashcards.map(c=>({...c}));filteredCards=[...flashcards];resetState();showPage('learnPage');initLearning()}
+function resetState(){currentIndex=0;isFlipped=false;isAnimating=false;isDragging=false;isSwiping=false;document.getElementById('completion').style.display='none';document.getElementById('fcContainer').style.display='block'}
+function showAllPage(){showPage('allPage');buildCatFilters();renderGrid();document.getElementById('searchInput').oninput=handleSearch}
+function buildCatFilters(){const w=document.getElementById('catFilters');w.innerHTML='';const cats=['all',...Object.keys(catColors)];cats.forEach(c=>{const b=document.createElement('button');b.className='cat-btn'+(activeCatFilter===c?' active':'');b.textContent=c==='all'?'Tất cả':c;if(activeCatFilter===c&&c!=='all'){b.style.background=catColors[c];b.style.borderColor=catColors[c];b.style.color='#000'}else if(activeCatFilter==='all'&&c==='all'){b.style.background='var(--accent)';b.style.borderColor='var(--accent)';b.style.color='#000'}b.onclick=()=>{activeCatFilter=c;buildCatFilters();renderGrid()};w.appendChild(b)})}
+function getFilteredCards(){let cards=[...originalFlashcards];if(activeCatFilter!=='all')cards=cards.filter(c=>c.category===activeCatFilter);if(searchTerm){const s=searchTerm.toLowerCase(),sn=rd(s);cards=cards.filter(c=>c.term.toLowerCase().includes(s)||c.category.toLowerCase().includes(s)||rd(c.definition.toLowerCase()).includes(sn)||rd(c.term.toLowerCase()).includes(sn))}return cards}
+function renderGrid(){const grid=document.getElementById('cardsGrid');grid.innerHTML='';const cards=getFilteredCards();document.getElementById('noResults').style.display=cards.length?'none':'block';document.getElementById('learnBtn').style.display=cards.length?'flex':'none';document.getElementById('filterCount').textContent='Hiển thị '+cards.length+' thẻ';cards.forEach((c,i)=>{const col=catColors[c.category]||'var(--accent)',isT=!c.formula;const d=document.createElement('div');d.className='grid-card'+(isT?' theory-card':'');d.style.animationDelay=i*0.02+'s';d.innerHTML='<div class="gc-topline" style="background:'+col+'"></div><div class="gc-shine"></div><span class="gc-cat" style="background:'+col+'22;color:'+col+'">'+c.category+'</span>'+(isT?'<span class="gc-type-badge" style="background:rgba(255,255,255,0.04);color:var(--muted)"><i class="fas fa-book-open" style="font-size:.5rem"></i> Lý thuyết</span>':'')+'<div class="gc-term">'+c.term+'</div>'+(!isT?'<div class="gc-formula" id="gf-'+i+'"></div>':'')+'<div class="gc-def">'+c.definition+'</div>';d.addEventListener('mousemove',e=>{const r=d.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,rx=(y-r.height/2)/r.height*-3,ry=(x-r.width/2)/r.width*3;d.style.transform='perspective(700px) rotateX('+rx+'deg) rotateY('+ry+'deg) translateY(-4px) scale(1.01)'});d.addEventListener('mouseleave',()=>{d.style.transform=''});grid.appendChild(d);if(!isT&&typeof katex!=='undefined'){setTimeout(()=>{const el=document.getElementById('gf-'+i);if(el)katex.render(c.formula,el,{throwOnError:false,displayMode:false})},80+i*5)}})}
+function handleSearch(){searchTerm=document.getElementById('searchInput').value.trim();document.getElementById('searchClear').classList.toggle('show',!!searchTerm);renderGrid()}
+function clearSearch(){document.getElementById('searchInput').value='';searchTerm='';document.getElementById('searchClear').classList.remove('show');renderGrid()}
+function rd(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D')}
+
+function initLearning(){updateCard();updateStats();setupSwipe()}
+function updateCard(){if(currentIndex>=filteredCards.length)return;const c=filteredCards[currentIndex],col=catColors[c.category]||'var(--accent)',hasF=!!c.formula;document.getElementById('fcTerm').textContent=c.term;document.getElementById('fcDef').textContent=c.definition;const num=(currentIndex+1)+'/'+filteredCards.length;document.getElementById('fcNum').textContent=num;document.getElementById('fcNumBack').textContent=num;['fcCatBadge','fcCatBadgeBack'].forEach(id=>{const el=document.getElementById(id);el.textContent=c.category;el.style.background=col+'22';el.style.color=col});document.querySelector('.fc-front').style.borderColor=col+'35';document.querySelector('.fc-back').style.borderColor=col+'35';const defEl=document.getElementById('fcDef'),fBox=document.getElementById('fcFormula'),unitEl=document.getElementById('fcUnit'),ornEl=document.getElementById('theoryOrnament');if(hasF){defEl.classList.remove('theory-mode');defEl.style.marginBottom='0';fBox.style.display='flex';fBox.style.marginTop='1.2rem';fBox.style.marginBottom='.8rem';unitEl.style.display='block';ornEl.classList.remove('show');fBox.style.borderColor=col+'60';fBox.style.boxShadow='0 0 20px '+col+'12, inset 0 0 16px '+col+'06';if(typeof katex!=='undefined'){katex.render(c.formula,fBox,{throwOnError:false,displayMode:true});fBox.querySelectorAll('.katex .mord,.katex .mbin,.katex .mrel,.katex .mop,.katex .mopen,.katex .mclose,.katex .mpunct,.katex .minner').forEach(el=>{el.style.color=col})}unitEl.textContent='Đơn vị: '+c.unit}else{defEl.classList.add('theory-mode');defEl.style.marginBottom='0';fBox.style.display='none';unitEl.style.display='none';ornEl.classList.add('show')}const fc=document.getElementById('flashcard');fc.classList.add('anim-slideIn');setTimeout(()=>fc.classList.remove('anim-slideIn'),400);if(isFlipped){fc.classList.remove('flipped');isFlipped=false}}
+function updateStats(){const k=flashcards.filter(c=>c.known).length,u=flashcards.length-k,r=filteredCards.length-currentIndex-1;aC(document.getElementById('kCnt'),k);aC(document.getElementById('uCnt'),u);aC(document.getElementById('rCnt'),Math.max(0,r));document.getElementById('progFill').style.width=Math.round((currentIndex/filteredCards.length)*100)+'%'}
+function aC(el,end,dur){dur=dur||300;const start=parseInt(el.textContent)||0;if(start===end)return;const range=end-start,st=performance.now();function step(t){const p=Math.min((t-st)/dur,1);el.textContent=Math.round(start+range*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
+function flipCard(){document.getElementById('flashcard').classList.toggle('flipped');isFlipped=!isFlipped}
+function cSP(dir){const ct=document.getElementById('fcContainer'),rc=ct.getBoundingClientRect();const x=dir==='right'?rc.right-50:rc.left+50,y=rc.top+rc.height/2,color=dir==='right'?'#10b981':'#ef4444';for(let i=0;i<12;i++){const p=document.createElement('div');p.className='swipe-particle';const sz=Math.random()*6+2,a=(Math.random()-.5)*Math.PI,d=Math.random()*70+25,dx=Math.cos(a)*d*(dir==='right'?1:-1),dy=Math.sin(a)*d;p.style.cssText='left:'+x+'px;top:'+y+'px;width:'+sz+'px;height:'+sz+'px;background:'+color+';opacity:1;box-shadow:0 0 '+(sz*2)+'px '+color+'70';document.body.appendChild(p);requestAnimationFrame(()=>{p.style.transform='translate('+dx+'px,'+dy+'px) scale(0)';p.style.opacity='0'});setTimeout(()=>p.remove(),550)}}
+function setupSwipe(){const fc=document.getElementById('flashcard');fc.onmousedown=onS;fc.onmousemove=onM;fc.onmouseup=onE;fc.onmouseleave=onE;fc.ontouchstart=onS;fc.ontouchmove=onM;fc.ontouchend=onE;fc.onclick=function(e){if(!isDragging&&!isSwiping&&!isAnimating&&!e.target.closest('.btn'))flipCard()};document.onkeydown=function(e){if(document.getElementById('learnPage').style.display==='none')return;if(e.key===' '||e.key==='Enter'){e.preventDefault();flipCard()}if(e.key==='ArrowRight')swK();if(e.key==='ArrowLeft')swU()}}
+function gX(e){return e.touches?e.touches[0].clientX:e.clientX}
+function onS(e){if(isAnimating)return;startX=gX(e);isDragging=true;isSwiping=false;cardWidth=document.getElementById('flashcard').offsetWidth;lastX=startX;lastTime=Date.now();velocity=0;document.getElementById('flashcard').classList.add('dragging');e.preventDefault()}
+function onM(e){if(!isDragging)return;const x=gX(e),dx=x-startX;if(Math.abs(dx)>8&&!isSwiping)isSwiping=true;if(!isSwiping)return;currentX=x;const now=Date.now(),dt=now-lastTime;if(dt>0)velocity=(x-lastX)/dt;lastX=x;lastTime=now;document.getElementById('flashcard').style.transform='translateX('+dx+'px) rotate('+(dx*0.08)+'deg)';if(dx>50)sFB('known');else if(dx<-50)sFB('unknown');else hFB();e.preventDefault()}
+function onE(){if(!isDragging)return;isDragging=false;document.getElementById('flashcard').classList.remove('dragging');const dx=currentX-startX,th=cardWidth*0.28;hFB();if(isSwiping){if(Math.abs(dx)>th||Math.abs(velocity)>0.5){isAnimating=true;if(dx>0){mK();tC('right');cSP('right')}else{mU();tC('left');cSP('left')}setTimeout(()=>{rCP();if(currentIndex>=filteredCards.length-1)showComp();else{currentIndex++;updateCard();updateStats()}isAnimating=false},400)}else rCP()}isSwiping=false}
+function swK(){if(isAnimating||currentIndex>=filteredCards.length)return;isAnimating=true;mK();tC('right');cSP('right');setTimeout(()=>{rCP();if(currentIndex>=filteredCards.length-1)showComp();else{currentIndex++;updateCard();updateStats()}isAnimating=false},400)}
+function swU(){if(isAnimating||currentIndex>=filteredCards.length)return;isAnimating=true;mU();tC('left');cSP('left');setTimeout(()=>{rCP();if(currentIndex>=filteredCards.length-1)showComp();else{currentIndex++;updateCard();updateStats()}isAnimating=false},400)}
+function tC(d){document.getElementById('flashcard').classList.add(d==='right'?'anim-slideR':'anim-slideL')}
+function rCP(){const fc=document.getElementById('flashcard');fc.classList.remove('anim-slideR','anim-slideL');fc.style.transform='';if(isFlipped){fc.classList.remove('flipped');isFlipped=false}}
+function sFB(t){document.getElementById(t==='known'?'swKnown':'swUnknown').classList.add('show')}
+function hFB(){document.querySelectorAll('.swipe-fb').forEach(e=>e.classList.remove('show'))}
+function mK(){const c=filteredCards[currentIndex];const o=flashcards.find(f=>f.term===c.term&&f.category===c.category);if(o)o.known=true;updateStats()}
+function mU(){const c=filteredCards[currentIndex];const o=flashcards.find(f=>f.term===c.term&&f.category===c.category);if(o)o.known=false;updateStats()}
+function launchConfetti(){const cv=document.createElement('canvas');cv.id='confettiCanvas';document.body.appendChild(cv);const ctx=cv.getContext('2d');cv.width=window.innerWidth;cv.height=window.innerHeight;const cols=['#f59e0b','#ef4444','#10b981','#06b6d4','#ec4899','#f97316','#fbbf24','#8b5cf6'];const ps=[];for(let i=0;i<100;i++)ps.push({x:cv.width/2+(Math.random()-.5)*280,y:cv.height*.35,vx:(Math.random()-.5)*14,vy:Math.random()*-16-3,w:Math.random()*9+3,h:Math.random()*5+2,color:cols[Math.floor(Math.random()*cols.length)],rot:Math.random()*360,rs:(Math.random()-.5)*10,g:.32,op:1});let fr=0;function an(){ctx.clearRect(0,0,cv.width,cv.height);let alive=false;ps.forEach(p=>{p.x+=p.vx;p.vy+=p.g;p.y+=p.vy;p.rot+=p.rs;p.vx*=.99;if(fr>35)p.op-=.012;if(p.op<=0)return;alive=true;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);ctx.globalAlpha=Math.max(0,p.op);ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()});fr++;if(alive&&fr<160)requestAnimationFrame(an);else cv.remove()}an()}
+function showComp(){document.getElementById('fcContainer').style.display='none';const comp=document.getElementById('completion');comp.style.display='block';comp.classList.add('anim-fadeIn');const k=flashcards.filter(c=>c.known).length,u=flashcards.length-k,pct=Math.round(k/flashcards.length*100);document.getElementById('compStats').innerHTML='<div class="row"><span class="lbl">Tổng số thẻ:</span><span class="val">'+flashcards.length+'</span></div><div class="row"><span class="lbl">Đã thuộc:</span><span class="val" style="color:var(--success)">'+k+'</span></div><div class="row"><span class="lbl">Chưa thuộc:</span><span class="val" style="color:var(--danger)">'+u+'</span></div><div class="row"><span class="lbl">Tỉ lệ thuộc:</span><span class="val" style="color:var(--accent)">'+pct+'%</span></div>';const enc=document.getElementById('encourage'),tr=document.getElementById('compTrophy');if(pct===100){enc.innerHTML='<span style="color:var(--success)">Xuất sắc! Bạn đã mastered tất cả!</span>';tr.innerHTML='<i class="fas fa-crown" style="color:#fbbf24"></i>';launchConfetti()}else if(pct>=80){enc.innerHTML='<span style="color:var(--success)">Rất tốt! Gần như hoàn hảo!</span>';tr.innerHTML='<i class="fas fa-trophy" style="color:var(--accent)"></i>';launchConfetti()}else if(pct>=60){enc.innerHTML='<span style="color:var(--accent)">Khá tốt! Tiếp tục cố gắng!</span>';tr.innerHTML='<i class="fas fa-star" style="color:var(--accent)"></i>'}else if(pct>=40){enc.innerHTML='<span style="color:#f97316">Ổn rồi, hãy luyện thêm!</span>';tr.innerHTML='<i class="fas fa-thumbs-up" style="color:#f97316"></i>'}else{enc.innerHTML='<span style="color:var(--danger)">Cần ôn tập thêm, đừng bỏ cuộc!</span>';tr.innerHTML='<i class="fas fa-dumbbell" style="color:var(--danger)"></i>'}document.getElementById('progFill').style.width='100%'}
+function continueUnknown(){const u=flashcards.filter(c=>!c.known);if(!u.length){resetAll();return}flashcards=u;filteredCards=[...u];currentIndex=0;isFlipped=false;isAnimating=false;document.getElementById('completion').style.display='none';document.getElementById('fcContainer').style.display='block';updateCard();updateStats()}
+function resetAll(){flashcards=originalFlashcards.map(c=>({...c,known:false}));filteredCards=[...flashcards];currentIndex=0;isFlipped=false;isAnimating=false;document.getElementById('completion').style.display='none';document.getElementById('fcContainer').style.display='block';updateCard();updateStats()}
+
+(function(){
+    const canvas=document.getElementById('bgCanvas'),ctx=canvas.getContext('2d');
+    let W,H;const stars=[],meteors=[];
+    function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;stars.length=0;const cnt=Math.min(Math.floor(W*H/2400),500);for(let i=0;i<cnt;i++){stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+0.2,bA:Math.random()*0.55+0.15,ph:Math.random()*Math.PI*2,sp:Math.random()*0.012+0.003,col:Math.random()<0.7?[255,255,255]:Math.random()<0.67?[180,210,255]:[255,240,200]})}}
+    function spawnMeteor(){if(meteors.length>=2)return;meteors.push({x:Math.random()*W*0.8+W*0.1,y:-10,ang:Math.PI/4+(Math.random()-0.5)*0.5,spd:Math.random()*7+5,len:Math.random()*100+50,life:1,dec:Math.random()*0.01+0.007,w:Math.random()*1.2+0.4})}
+    let mouse={x:-999,y:-999};document.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});document.addEventListener('mouseleave',()=>{mouse.x=-999;mouse.y=-999});
+    const noM=window.matchMedia('(prefers-reduced-motion:reduce)').matches;let frame=0;
+    window.addEventListener('resize',resize);resize();
+    function draw(){
+        const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#010509');bg.addColorStop(0.4,'#030a14');bg.addColorStop(0.8,'#04101e');bg.addColorStop(1,'#020810');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+        for(let i=0;i<stars.length;i++){const s=stars[i];s.ph+=s.sp;const tw=0.55+0.45*Math.sin(s.ph);let al=s.bA*tw;const dx=s.x-mouse.x,dy=s.y-mouse.y,dist=Math.sqrt(dx*dx+dy*dy);if(dist<120)al=Math.min(1,al+(1-dist/120)*0.45);ctx.fillStyle='rgba('+s.col[0]+','+s.col[1]+','+s.col[2]+','+al+')';ctx.beginPath();ctx.arc(s.x,s.y,Math.max(0.1,s.r),0,Math.PI*2);ctx.fill();if(s.r>1&&al>0.35){ctx.fillStyle='rgba('+s.col[0]+','+s.col[1]+','+s.col[2]+','+(al*0.06)+')';ctx.beginPath();ctx.arc(s.x,s.y,Math.max(0.1,s.r*3.5),0,Math.PI*2);ctx.fill()}}
+        if(!noM){for(let i=meteors.length-1;i>=0;i--){const m=meteors[i];m.x+=Math.cos(m.ang)*m.spd;m.y+=Math.sin(m.ang)*m.spd;m.life-=m.dec;if(m.life<=0||m.x>W+60||m.y>H+60){meteors.splice(i,1);continue}const nl=1/Math.sqrt(Math.cos(m.ang)**2+Math.sin(m.ang)**2);const tx=m.x-Math.cos(m.ang)*nl*m.len*m.life,ty=m.y-Math.sin(m.ang)*nl*m.len*m.life;const gr=ctx.createLinearGradient(m.x,m.y,tx,ty);gr.addColorStop(0,'rgba(255,255,255,'+(m.life*0.85)+')');gr.addColorStop(0.25,'rgba(200,220,255,'+(m.life*0.4)+')');gr.addColorStop(1,'rgba(200,220,255,0)');ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(tx,ty);ctx.strokeStyle=gr;ctx.lineWidth=Math.max(0.1,m.w);ctx.lineCap='round';ctx.stroke();ctx.beginPath();ctx.arc(m.x,m.y,Math.max(0.1,m.w*1.8),0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,'+(m.life*0.7)+')';ctx.fill()}}
+        frame++;if(!noM){if(frame%80===0&&Math.random()<0.65)spawnMeteor();if(frame%180===0&&Math.random()<0.35)spawnMeteor()}requestAnimationFrame(draw)
+    }draw();
+})();
+</script>
+</body>
+</html>
